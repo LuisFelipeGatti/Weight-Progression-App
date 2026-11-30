@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Início{% endblock %}
+
+{% block conteudo %}
+<h1>Olá, {{ current_user.nome }}!</h1>
+<p>Seus grupos musculares:</p>
+<ul>
+  {% for musculo in musculos %}
+    <li>{{ musculo.nome }}</li>
+  {% endfor %}
+</ul>
+{% endblock %}
+
