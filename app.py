@@ -1,11 +1,11 @@
 import os
 
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_login import (LoginManager, current_user, login_required,
                          login_user, logout_user)
 from flask_wtf.csrf import CSRFProtect
 
-from models import Usuario, db
+from models import Musculo, Usuario, db
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "chave-dev-trocar-em-producao")
@@ -30,12 +30,50 @@ with app.app_context():
     db.create_all()
 
 
+# ---------- Funções auxiliares ----------
+
+def obter_musculo_do_usuario(musculo_id):
+    """Busca o músculo e garante que pertence ao usuário logado."""
+    musculo = db.session.get(Musculo, musculo_id)
+    if musculo is None or musculo.usuario_id != current_user.id:
+        abort(404)
+    return musculo
+
+
 # ---------- Páginas principais ----------
 
 @app.route("/")
 @login_required
 def inicio():
     return render_template("inicio.html", musculos=current_user.musculos)
+
+
+@app.route("/musculos/novo", methods=["POST"])
+@login_required
+def novo_musculo():
+    nome = request.form.get("nome", "").strip()
+    nomes_existentes = {m.nome.lower() for m in current_user.musculos}
+
+    if not nome:
+        flash("Informe o nome do grupo muscular.", "erro")
+    elif len(nome) > 50:
+        flash("O nome deve ter no máximo 50 caracteres.", "erro")
+    elif nome.lower() in nomes_existentes:
+        flash(f'Você já tem o grupo "{nome}".', "erro")
+    else:
+        proxima_ordem = max((m.ordem for m in current_user.musculos), default=-1) + 1
+        db.session.add(Musculo(nome=nome, ordem=proxima_ordem, usuario_id=current_user.id))
+        db.session.commit()
+        flash(f'Grupo "{nome}" adicionado.', "sucesso")
+
+    return redirect(url_for("inicio"))
+
+
+@app.route("/musculos/<int:musculo_id>")
+@login_required
+def ver_musculo(musculo_id):
+    musculo = obter_musculo_do_usuario(musculo_id)
+    return render_template("musculo.html", musculo=musculo)
 
 
 # ---------- Autenticação ----------

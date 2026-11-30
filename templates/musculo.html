@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}{{ musculo.nome }}{% endblock %}
+
+{% block conteudo %}
+<a href="{{ url_for('inicio') }}" class="voltar">← Voltar</a>
+<h1>{{ musculo.nome }}</h1>
+
+<div class="vazio">
+  Nenhum exercício cadastrado ainda.<br>
+  No próximo passo você poderá criar os exercícios deste grupo.
+</div>
+{% endblock %}
+

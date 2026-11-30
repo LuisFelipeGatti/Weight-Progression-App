@@ -1,0 +1,247 @@
+/* ===== Cores e medidas (tema claro) ===== */
+:root {
+  --fundo: #f4f6f8;
+  --superficie: #ffffff;
+  --texto: #1c2430;
+  --texto-suave: #5f6b7a;
+  --borda: #dde3ea;
+  --destaque: #1f9d55;
+  --destaque-escuro: #177a42;
+  --perigo: #d64545;
+  --info: #2f6fdb;
+  --raio: 12px;
+  --sombra: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* ===== Tema escuro automático ===== */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #12161c;
+    --superficie: #1c222b;
+    --texto: #e8edf3;
+    --texto-suave: #9aa6b4;
+    --borda: #2c3540;
+    --destaque: #2ebd6b;
+    --destaque-escuro: #25a05a;
+    --sombra: 0 2px 8px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* ===== Base ===== */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fundo);
+  color: var(--texto);
+  line-height: 1.5;
+}
+
+a { color: var(--destaque); }
+
+h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+h2 { font-size: 1.2rem; margin: 1.5rem 0 0.75rem; }
+
+/* ===== Topo ===== */
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borda);
+}
+
+.marca {
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--texto);
+}
+
+.topo nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+/* ===== Conteúdo central ===== */
+.conteudo {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3rem;
+}
+
+/* ===== Mensagens (flash) ===== */
+.alerta {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: var(--raio);
+  border-left: 4px solid var(--info);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+.alerta-sucesso { border-left-color: var(--destaque); }
+.alerta-erro    { border-left-color: var(--perigo); }
+.alerta-info,
+.alerta-message { border-left-color: var(--info); }
+
+/* ===== Formulários ===== */
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.25rem;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.formulario label { font-size: 0.9rem; color: var(--texto-suave); margin-top: 0.5rem; }
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"] {
+  width: 100%;
+  padding: 0.75rem;
+  font-size: 1rem;              /* 16px evita zoom automático no iPhone */
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+}
+
+input:focus {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ===== Botões ===== */
+button,
+.botao {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.8rem 1.2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  color: #fff;
+  background: var(--destaque);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+button:hover,
+.botao:hover { background: var(--destaque-escuro); }
+
+.botao-secundario {
+  color: var(--texto);
+  background: transparent;
+  border: 1px solid var(--borda);
+}
+.botao-secundario:hover { background: var(--fundo); }
+
+.botao-perigo { background: var(--perigo); }
+.botao-perigo:hover { background: #b83737; }
+
+.botao-pequeno {
+  margin-top: 0;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+/* ===== Grade de caixas (músculos) — passo 6 ===== */
+.grade {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+@media (min-width: 560px) {
+  .grade { grid-template-columns: repeat(3, 1fr); }
+}
+
+.caixa {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 96px;
+  padding: 1rem;
+  text-decoration: none;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  transition: transform 0.1s ease, border-color 0.1s ease;
+}
+.caixa:hover { border-color: var(--destaque); }
+.caixa:active { transform: scale(0.98); }
+
+.caixa-titulo { font-weight: 700; font-size: 1.05rem; }
+.caixa-info   { font-size: 0.85rem; color: var(--texto-suave); }
+
+/* ===== Cartões e listas (exercícios e registros) — passos 7 e 8 ===== */
+.cartao {
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.texto-suave { color: var(--texto-suave); font-size: 0.9rem; }
+
+.vazio {
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--texto-suave);
+  border: 1px dashed var(--borda);
+  border-radius: var(--raio);
+}
+
+/* Indicador de progresso de carga */
+.evolucao {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.evolucao-subiu  { color: var(--destaque); }
+.evolucao-desceu { color: var(--perigo); }
+
+.carga-atual {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+/* Link de voltar */
+.voltar {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+

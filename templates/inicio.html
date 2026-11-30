@@ -3,11 +3,33 @@
 
 {% block conteudo %}
 <h1>Olá, {{ current_user.nome }}!</h1>
-<p>Seus grupos musculares:</p>
-<ul>
+<p class="texto-suave">Escolha um grupo muscular para ver ou registrar seus exercícios.</p>
+
+<div class="grade">
   {% for musculo in musculos %}
-    <li>{{ musculo.nome }}</li>
+    <a href="{{ url_for('ver_musculo', musculo_id=musculo.id) }}" class="caixa">
+      <span class="caixa-titulo">{{ musculo.nome }}</span>
+      <span class="caixa-info">
+        {% set total = musculo.exercicios | length %}
+        {% if total == 0 %}
+          Nenhum exercício
+        {% elif total == 1 %}
+          1 exercício
+        {% else %}
+          {{ total }} exercícios
+        {% endif %}
+      </span>
+    </a>
   {% endfor %}
-</ul>
+</div>
+
+<h2>Adicionar grupo muscular</h2>
+<form method="post" action="{{ url_for('novo_musculo') }}" class="formulario">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="nome">Nome do grupo</label>
+  <input type="text" id="nome" name="nome" maxlength="50" required
+         placeholder="Ex.: Trapézio, Adutores, Lombar">
+  <button type="submit">Adicionar</button>
+</form>
 {% endblock %}
 
