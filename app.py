@@ -224,6 +224,8 @@ def excluir_exercicio(exercicio_id):
     db.session.commit()
     flash(f'Exercício "{nome}" excluído.', "info")
     return redirect(url_for("ver_musculo", musculo_id=musculo_id))@app.route("/exercicios/<int:exercicio_id>/registros/novo", methods=["POST"])
+
+@app.route("/exercicios/<int:exercicio_id>/registros/novo", methods=["POST"])
 @login_required
 def novo_registro(exercicio_id):
     exercicio = obter_exercicio_do_usuario(exercicio_id)
