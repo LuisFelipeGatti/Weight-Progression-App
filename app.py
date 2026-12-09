@@ -223,7 +223,7 @@ def excluir_exercicio(exercicio_id):
     db.session.delete(exercicio)
     db.session.commit()
     flash(f'Exercício "{nome}" excluído.', "info")
-    return redirect(url_for("ver_musculo", musculo_id=musculo_id))@app.route("/exercicios/<int:exercicio_id>/registros/novo", methods=["POST"])
+    return redirect(url_for("ver_musculo", musculo_id=musculo_id))
 
 @app.route("/exercicios/<int:exercicio_id>/registros/novo", methods=["POST"])
 @login_required
