@@ -1,6 +1,6 @@
 import os
 
-from flask import Flask, abort, flash, redirect, render_template, request, url_for
+from flask import (Flask, abort, flash, redirect, render_template, request, url_for, send_from_directory)
 from flask_login import (LoginManager, current_user, login_required,
                          login_user, logout_user)
 from flask_wtf.csrf import CSRFProtect
@@ -308,6 +308,20 @@ def excluir_historico(historico_id):
         db.session.commit()
         flash("Valor removido do histórico.", "info")
     return redirect(url_for("ver_exercicio", exercicio_id=registro.exercicio_id))
+
+
+# ---------- PWA ----------
+
+@app.route("/sw.js")
+def service_worker():
+    resposta = send_from_directory("static", "sw.js", mimetype="application/javascript")
+    resposta.headers["Cache-Control"] = "no-cache"
+    return resposta
+
+
+@app.route("/offline")
+def offline():
+    return render_template("offline.html")
 
 
 
