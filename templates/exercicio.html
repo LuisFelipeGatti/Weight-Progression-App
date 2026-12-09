@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block titulo %}{{ exercicio.nome }}{% endblock %}
+
+{% block conteudo %}
+<a href="{{ url_for('ver_musculo', musculo_id=exercicio.musculo.id) }}" class="voltar">← {{ exercicio.musculo.nome }}</a>
+<h1>{{ exercicio.nome }}</h1>
+{% if exercicio.observacao %}
+  <p class="texto-suave">{{ exercicio.observacao }}</p>
+{% endif %}
+
+<h2>Séries máximas</h2>
+
+{% if exercicio.registros %}
+  {% for registro in exercicio.registros %}
+    <div class="cartao">
+      <div class="linha">
+        <strong>{{ registro.repeticoes }} repetições</strong>
+        {% if registro.carga_anterior is not none %}
+          {% set diferenca = registro.carga_atual - registro.carga_anterior %}
+          {% if diferenca > 0 %}
+            <span class="evolucao evolucao-subiu">↑ +{{ diferenca | kg }}</span>
+          {% elif diferenca < 0 %}
+            <span class="evolucao evolucao-desceu">↓ −{{ diferenca | abs | kg }}</span>
+          {% endif %}
+        {% endif %}
+      </div>
+
+      <div class="carga-atual">{{ registro.carga_atual | kg }}</div>
+      <div class="texto-suave">Atualizado em {{ registro.historico[0].data.strftime('%d/%m/%Y') }}</div>
+
+      <form method="post" action="{{ url_for('atualizar_carga', registro_id=registro.id) }}" class="form-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="carga" inputmode="decimal" required
+               placeholder="Nova carga (kg)" aria-label="Nova carga em kg">
+        <button type="submit">Atualizar</button>
+      </form>
+
+      <details class="detalhes-registro">
+        <summary>Histórico ({{ registro.historico | length }})</summary>
+        <ul class="historico">
+          {% for item in registro.historico %}
+            <li>
+              <span>{{ item.data.strftime('%d/%m/%Y') }} — {{ item.carga | kg }}</span>
+              {% if registro.historico | length > 1 %}
+                <form method="post" action="{{ url_for('excluir_historico', historico_id=item.id) }}"
+                      onsubmit="return confirm('Apagar este valor do histórico?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="botao-link">apagar</button>
+                </form>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+
+        <form method="post" action="{{ url_for('excluir_registro', registro_id=registro.id) }}"
+              onsubmit="return confirm('Excluir o registro de {{ registro.repeticoes }} repetições e todo o seu histórico?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="botao-perigo botao-pequeno">Excluir registro</button>
+        </form>
+      </details>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="vazio">Nenhum registro ainda. Crie o primeiro abaixo.</div>
+{% endif %}
+
+<h2>Novo registro</h2>
+<form method="post" action="{{ url_for('novo_registro', exercicio_id=exercicio.id) }}" class="formulario">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <label for="repeticoes">Repetições</label>
+  <input type="number" id="repeticoes" name="repeticoes" min="1" max="100" required placeholder="Ex.: 10">
+
+  <label for="carga">Carga (kg)</label>
+  <input type="text" id="carga" name="carga" inputmode="decimal" required placeholder="Ex.: 42,5">
+
+  <button type="submit">Criar registro</button>
+</form>
+
+<details class="configuracoes">
+  <summary>Editar exercício</summary>
+
+  <form method="post" action="{{ url_for('editar_exercicio', exercicio_id=exercicio.id) }}" class="formulario">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="nome">Nome</label>
+    <input type="text" id="nome" name="nome" maxlength="100" required value="{{ exercicio.nome }}">
+
+    <label for="observacao">Observação (opcional)</label>
+    <input type="text" id="observacao" name="observacao" maxlength="255"
+           value="{{ exercicio.observacao or '' }}">
+
+    <button type="submit">Salvar alterações</button>
+  </form>
+
+  <form method="post" action="{{ url_for('excluir_exercicio', exercicio_id=exercicio.id) }}"
+        onsubmit="return confirm('Excluir este exercício e todo o seu histórico de cargas? Esta ação não pode ser desfeita.');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="botao-perigo">Excluir exercício</button>
+  </form>
+</details>
+{% endblock %}

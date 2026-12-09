@@ -5,7 +5,8 @@ from flask_login import (LoginManager, current_user, login_required,
                          login_user, logout_user)
 from flask_wtf.csrf import CSRFProtect
 
-from models import Musculo, Usuario, db
+from models import Exercicio, HistoricoCarga, Musculo, Registro, Usuario, db
+
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "chave-dev-trocar-em-producao")
@@ -38,6 +39,65 @@ def obter_musculo_do_usuario(musculo_id):
     if musculo is None or musculo.usuario_id != current_user.id:
         abort(404)
     return musculo
+
+def obter_exercicio_do_usuario(exercicio_id):
+    """Busca o exercício e garante que pertence ao usuário logado."""
+    exercicio = db.session.get(Exercicio, exercicio_id)
+    if exercicio is None or exercicio.musculo.usuario_id != current_user.id:
+        abort(404)
+    return exercicio
+
+def validar_nome(nome, maximo, existentes, rotulo):
+    """Retorna uma mensagem de erro, ou None se o nome for válido."""
+    if not nome:
+        return f"Informe o nome do {rotulo}."
+    if len(nome) > maximo:
+        return f"O nome deve ter no máximo {maximo} caracteres."
+    if nome.lower() in existentes:
+        return f'Já existe um {rotulo} chamado "{nome}".'
+    return None
+
+
+@app.template_filter("kg")
+def formatar_kg(valor):
+    """Formata a carga no padrão brasileiro: 42.5 -> '42,5 kg'; 40.0 -> '40 kg'."""
+    if valor is None:
+        return "—"
+    texto = f"{valor:.2f}".rstrip("0").rstrip(".")
+    return texto.replace(".", ",") + " kg"
+
+def obter_registro_do_usuario(registro_id):
+    registro = db.session.get(Registro, registro_id)
+    if registro is None or registro.exercicio.musculo.usuario_id != current_user.id:
+        abort(404)
+    return registro
+
+
+def obter_historico_do_usuario(historico_id):
+    item = db.session.get(HistoricoCarga, historico_id)
+    if item is None or item.registro.exercicio.musculo.usuario_id != current_user.id:
+        abort(404)
+    return item
+
+
+def ler_repeticoes(texto):
+    """Converte o texto em número de repetições (1 a 100) ou retorna None."""
+    try:
+        repeticoes = int(texto)
+    except (TypeError, ValueError):
+        return None
+    return repeticoes if 1 <= repeticoes <= 100 else None
+
+
+def ler_carga(texto):
+    """Converte '42,5' ou '42.5' em 42.5 (0 a 1000 kg) ou retorna None."""
+    try:
+        carga = float(str(texto).replace(",", ".").strip())
+    except ValueError:
+        return None
+    if not (0 <= carga <= 1000):
+        return None
+    return round(carga, 2)
 
 
 # ---------- Páginas principais ----------
@@ -74,6 +134,164 @@ def novo_musculo():
 def ver_musculo(musculo_id):
     musculo = obter_musculo_do_usuario(musculo_id)
     return render_template("musculo.html", musculo=musculo)
+
+@app.route("/musculos/<int:musculo_id>/renomear", methods=["POST"])
+@login_required
+def renomear_musculo(musculo_id):
+    musculo = obter_musculo_do_usuario(musculo_id)
+    nome = request.form.get("nome", "").strip()
+    outros = {m.nome.lower() for m in current_user.musculos if m.id != musculo.id}
+
+    erro = validar_nome(nome, 50, outros, "grupo muscular")
+    if erro:
+        flash(erro, "erro")
+    else:
+        musculo.nome = nome
+        db.session.commit()
+        flash("Grupo muscular renomeado.", "sucesso")
+    return redirect(url_for("ver_musculo", musculo_id=musculo.id))
+
+
+@app.route("/musculos/<int:musculo_id>/excluir", methods=["POST"])
+@login_required
+def excluir_musculo(musculo_id):
+    musculo = obter_musculo_do_usuario(musculo_id)
+    nome = musculo.nome
+    db.session.delete(musculo)
+    db.session.commit()
+    flash(f'Grupo "{nome}" excluído.', "info")
+    return redirect(url_for("inicio"))
+
+
+@app.route("/musculos/<int:musculo_id>/exercicios/novo", methods=["POST"])
+@login_required
+def novo_exercicio(musculo_id):
+    musculo = obter_musculo_do_usuario(musculo_id)
+    nome = request.form.get("nome", "").strip()
+    observacao = request.form.get("observacao", "").strip()
+    existentes = {e.nome.lower() for e in musculo.exercicios}
+
+    erro = validar_nome(nome, 100, existentes, "exercício")
+    if not erro and len(observacao) > 255:
+        erro = "A observação deve ter no máximo 255 caracteres."
+
+    if erro:
+        flash(erro, "erro")
+    else:
+        db.session.add(Exercicio(nome=nome, observacao=observacao or None,
+                                 musculo_id=musculo.id))
+        db.session.commit()
+        flash(f'Exercício "{nome}" adicionado.', "sucesso")
+    return redirect(url_for("ver_musculo", musculo_id=musculo.id))
+
+
+@app.route("/exercicios/<int:exercicio_id>")
+@login_required
+def ver_exercicio(exercicio_id):
+    exercicio = obter_exercicio_do_usuario(exercicio_id)
+    return render_template("exercicio.html", exercicio=exercicio)
+
+
+@app.route("/exercicios/<int:exercicio_id>/editar", methods=["POST"])
+@login_required
+def editar_exercicio(exercicio_id):
+    exercicio = obter_exercicio_do_usuario(exercicio_id)
+    nome = request.form.get("nome", "").strip()
+    observacao = request.form.get("observacao", "").strip()
+    outros = {e.nome.lower() for e in exercicio.musculo.exercicios if e.id != exercicio.id}
+
+    erro = validar_nome(nome, 100, outros, "exercício")
+    if not erro and len(observacao) > 255:
+        erro = "A observação deve ter no máximo 255 caracteres."
+
+    if erro:
+        flash(erro, "erro")
+    else:
+        exercicio.nome = nome
+        exercicio.observacao = observacao or None
+        db.session.commit()
+        flash("Exercício atualizado.", "sucesso")
+    return redirect(url_for("ver_exercicio", exercicio_id=exercicio.id))
+
+
+@app.route("/exercicios/<int:exercicio_id>/excluir", methods=["POST"])
+@login_required
+def excluir_exercicio(exercicio_id):
+    exercicio = obter_exercicio_do_usuario(exercicio_id)
+    musculo_id = exercicio.musculo_id
+    nome = exercicio.nome
+    db.session.delete(exercicio)
+    db.session.commit()
+    flash(f'Exercício "{nome}" excluído.', "info")
+    return redirect(url_for("ver_musculo", musculo_id=musculo_id))@app.route("/exercicios/<int:exercicio_id>/registros/novo", methods=["POST"])
+@login_required
+def novo_registro(exercicio_id):
+    exercicio = obter_exercicio_do_usuario(exercicio_id)
+    repeticoes = ler_repeticoes(request.form.get("repeticoes", ""))
+    carga = ler_carga(request.form.get("carga", ""))
+
+    if repeticoes is None:
+        flash("Informe um número de repetições entre 1 e 100.", "erro")
+    elif carga is None:
+        flash("Informe uma carga válida (de 0 a 1000 kg).", "erro")
+    elif any(r.repeticoes == repeticoes for r in exercicio.registros):
+        flash(f"Já existe um registro de {repeticoes} repetições. Atualize a carga nele.", "erro")
+    else:
+        registro = Registro(repeticoes=repeticoes, exercicio_id=exercicio.id)
+        registro.historico.append(HistoricoCarga(carga=carga))
+        db.session.add(registro)
+        db.session.commit()
+        flash(f"Registro de {repeticoes} repetições criado.", "sucesso")
+    return redirect(url_for("ver_exercicio", exercicio_id=exercicio.id))
+
+
+@app.route("/registros/<int:registro_id>/atualizar", methods=["POST"])
+@login_required
+def atualizar_carga(registro_id):
+    registro = obter_registro_do_usuario(registro_id)
+    carga = ler_carga(request.form.get("carga", ""))
+    anterior = registro.carga_atual
+
+    if carga is None:
+        flash("Informe uma carga válida (de 0 a 1000 kg).", "erro")
+    elif carga == anterior:
+        flash("A carga informada é igual à atual.", "info")
+    else:
+        registro.historico.append(HistoricoCarga(carga=carga))
+        db.session.commit()
+        if carga > anterior:
+            flash(f"Progressão registrada: {formatar_kg(anterior)} → {formatar_kg(carga)}!", "sucesso")
+        else:
+            flash(f"Carga atualizada: {formatar_kg(anterior)} → {formatar_kg(carga)}.", "info")
+    return redirect(url_for("ver_exercicio", exercicio_id=registro.exercicio_id))
+
+
+@app.route("/registros/<int:registro_id>/excluir", methods=["POST"])
+@login_required
+def excluir_registro(registro_id):
+    registro = obter_registro_do_usuario(registro_id)
+    exercicio_id = registro.exercicio_id
+    db.session.delete(registro)
+    db.session.commit()
+    flash("Registro excluído.", "info")
+    return redirect(url_for("ver_exercicio", exercicio_id=exercicio_id))
+
+
+@app.route("/historico/<int:historico_id>/excluir", methods=["POST"])
+@login_required
+def excluir_historico(historico_id):
+    item = obter_historico_do_usuario(historico_id)
+    registro = item.registro
+
+    if len(registro.historico) <= 1:
+        flash("Este é o único valor do registro. Para removê-lo, exclua o registro.", "erro")
+    else:
+        db.session.delete(item)
+        db.session.commit()
+        flash("Valor removido do histórico.", "info")
+    return redirect(url_for("ver_exercicio", exercicio_id=registro.exercicio_id))
+
+
 
 
 # ---------- Autenticação ----------

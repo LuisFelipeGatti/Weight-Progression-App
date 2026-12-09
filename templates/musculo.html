@@ -5,9 +5,61 @@
 <a href="{{ url_for('inicio') }}" class="voltar">← Voltar</a>
 <h1>{{ musculo.nome }}</h1>
 
-<div class="vazio">
-  Nenhum exercício cadastrado ainda.<br>
-  No próximo passo você poderá criar os exercícios deste grupo.
-</div>
+{% if musculo.exercicios %}
+  {% for exercicio in musculo.exercicios %}
+    <a href="{{ url_for('ver_exercicio', exercicio_id=exercicio.id) }}" class="cartao cartao-link">
+      <div class="linha">
+        <strong>{{ exercicio.nome }}</strong>
+        <span class="texto-suave">›</span>
+      </div>
+      {% if exercicio.observacao %}
+        <div class="texto-suave">{{ exercicio.observacao }}</div>
+      {% endif %}
+      {% if exercicio.registros %}
+        <div class="resumo-registros">
+          {% for registro in exercicio.registros %}
+            <span class="etiqueta">{{ registro.repeticoes }} reps · {{ registro.carga_atual | kg }}</span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="texto-suave">Nenhum registro ainda</div>
+      {% endif %}
+    </a>
+  {% endfor %}
+{% else %}
+  <div class="vazio">Nenhum exercício cadastrado ainda. Adicione o primeiro abaixo.</div>
+{% endif %}
+
+<h2>Novo exercício</h2>
+<form method="post" action="{{ url_for('novo_exercicio', musculo_id=musculo.id) }}" class="formulario">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <label for="nome">Nome do exercício</label>
+  <input type="text" id="nome" name="nome" maxlength="100" required
+         placeholder="Ex.: Remada curvada com barra">
+
+  <label for="observacao">Observação (opcional)</label>
+  <input type="text" id="observacao" name="observacao" maxlength="255"
+         placeholder="Ex.: pegada pronada, banco a 30°">
+
+  <button type="submit">Adicionar exercício</button>
+</form>
+
+<details class="configuracoes">
+  <summary>Editar grupo muscular</summary>
+
+  <form method="post" action="{{ url_for('renomear_musculo', musculo_id=musculo.id) }}" class="formulario">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="novo_nome">Novo nome</label>
+    <input type="text" id="novo_nome" name="nome" maxlength="50" required value="{{ musculo.nome }}">
+    <button type="submit">Renomear</button>
+  </form>
+
+  <form method="post" action="{{ url_for('excluir_musculo', musculo_id=musculo.id) }}"
+        onsubmit="return confirm('Excluir este grupo muscular e TODOS os seus exercícios e registros? Esta ação não pode ser desfeita.');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="botao-perigo">Excluir grupo muscular</button>
+  </form>
+</details>
 {% endblock %}
 
