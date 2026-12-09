@@ -323,3 +323,5 @@ button:hover,
 }
 .botao-link:hover { background: none; text-decoration: underline; }
 
+.opcoes { display: flex; gap: 1.25rem; }
+

@@ -57,6 +57,10 @@ def validar_nome(nome, maximo, existentes, rotulo):
         return f'Já existe um {rotulo} chamado "{nome}".'
     return None
 
+def formatar_nome(texto):
+    """'SUPINO   reto' -> 'Supino Reto'."""
+    return " ".join(palavra.capitalize() for palavra in texto.split())
+
 
 @app.template_filter("kg")
 def formatar_kg(valor):
@@ -65,6 +69,14 @@ def formatar_kg(valor):
         return "—"
     texto = f"{valor:.2f}".rstrip("0").rstrip(".")
     return texto.replace(".", ",") + " kg"
+
+@app.template_filter("carga")
+def formatar_carga(valor, por_lado=False):
+    """40 -> '40 kg'; com por_lado=True -> '40 kg - 40 kg (cada lado)'."""
+    texto = formatar_kg(valor)
+    if por_lado and valor is not None:
+        return f"{texto} - {texto} (cada lado)"
+    return texto
 
 def obter_registro_do_usuario(registro_id):
     registro = db.session.get(Registro, registro_id)
@@ -167,7 +179,7 @@ def excluir_musculo(musculo_id):
 @login_required
 def novo_exercicio(musculo_id):
     musculo = obter_musculo_do_usuario(musculo_id)
-    nome = request.form.get("nome", "").strip()
+    nome = formatar_nome(request.form.get("nome", ""))
     observacao = request.form.get("observacao", "").strip()
     existentes = {e.nome.lower() for e in musculo.exercicios}
 
@@ -196,7 +208,7 @@ def ver_exercicio(exercicio_id):
 @login_required
 def editar_exercicio(exercicio_id):
     exercicio = obter_exercicio_do_usuario(exercicio_id)
-    nome = request.form.get("nome", "").strip()
+    nome = formatar_nome(request.form.get("nome", ""))
     observacao = request.form.get("observacao", "").strip()
     outros = {e.nome.lower() for e in exercicio.musculo.exercicios if e.id != exercicio.id}
 
@@ -225,6 +237,7 @@ def excluir_exercicio(exercicio_id):
     flash(f'Exercício "{nome}" excluído.', "info")
     return redirect(url_for("ver_musculo", musculo_id=musculo_id))
 
+
 @app.route("/exercicios/<int:exercicio_id>/registros/novo", methods=["POST"])
 @login_required
 def novo_registro(exercicio_id):
@@ -239,7 +252,8 @@ def novo_registro(exercicio_id):
     elif any(r.repeticoes == repeticoes for r in exercicio.registros):
         flash(f"Já existe um registro de {repeticoes} repetições. Atualize a carga nele.", "erro")
     else:
-        registro = Registro(repeticoes=repeticoes, exercicio_id=exercicio.id)
+        por_lado = request.form.get("tipo_carga") == "lado"
+        registro = Registro(repeticoes=repeticoes, exercicio_id=exercicio.id, por_lado=por_lado)
         registro.historico.append(HistoricoCarga(carga=carga))
         db.session.add(registro)
         db.session.commit()
@@ -262,9 +276,11 @@ def atualizar_carga(registro_id):
         registro.historico.append(HistoricoCarga(carga=carga))
         db.session.commit()
         if carga > anterior:
-            flash(f"Progressão registrada: {formatar_kg(anterior)} → {formatar_kg(carga)}!", "sucesso")
+            flash(f"Progressão registrada: {formatar_carga(anterior, registro.por_lado)} → "
+                  f"{formatar_carga(carga, registro.por_lado)}!", "sucesso")
         else:
-            flash(f"Carga atualizada: {formatar_kg(anterior)} → {formatar_kg(carga)}.", "info")
+            flash(f"Carga atualizada: {formatar_carga(anterior, registro.por_lado)} → "
+                  f"{formatar_carga(carga, registro.por_lado)}.", "info")
     return redirect(url_for("ver_exercicio", exercicio_id=registro.exercicio_id))
 
 

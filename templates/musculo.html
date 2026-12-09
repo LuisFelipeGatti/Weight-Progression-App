@@ -18,7 +18,7 @@
       {% if exercicio.registros %}
         <div class="resumo-registros">
           {% for registro in exercicio.registros %}
-            <span class="etiqueta">{{ registro.repeticoes }} reps · {{ registro.carga_atual | kg }}</span>
+            <span class="etiqueta">{{ registro.repeticoes }} reps · {{ registro.carga_atual | carga(registro.por_lado) }}</span>
           {% endfor %}
         </div>
       {% else %}

@@ -74,6 +74,7 @@ class Registro(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     repeticoes = db.Column(db.Integer, nullable=False)
     exercicio_id = db.Column(db.Integer, db.ForeignKey("exercicios.id"), nullable=False)
+    por_lado = db.Column(db.Boolean, default=False, nullable=False)
 
     historico = db.relationship(
         "HistoricoCarga", backref="registro", cascade="all, delete-orphan",
